@@ -81,17 +81,17 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: JorisJonkers-dev/github-workflows/.github/workflows/repository-hygiene-guard.yml@03112a3764e49ff73ceaf13ae542ed1dbb6bc14d # v0.51.1
+    uses: JorisJonkers-dev/github-workflows/.github/workflows/repository-hygiene-guard.yml@44af6285162c11ae9e9ed0cba70ad1507886b347 # v0.51.2
 
   pr-title:
     name: PR title
     if: ${{ github.event_name == 'pull_request' }}
-    uses: JorisJonkers-dev/github-workflows/.github/workflows/pr-title-check.yml@03112a3764e49ff73ceaf13ae542ed1dbb6bc14d # v0.51.1
+    uses: JorisJonkers-dev/github-workflows/.github/workflows/pr-title-check.yml@44af6285162c11ae9e9ed0cba70ad1507886b347 # v0.51.2
 
   # A skipped test whose quarantine ran out, names no issue, or lasts over 14 days fails the build.
   quarantine:
     name: Quarantine
-    uses: JorisJonkers-dev/github-workflows/.github/workflows/quarantine-check.yml@03112a3764e49ff73ceaf13ae542ed1dbb6bc14d # v0.51.1
+    uses: JorisJonkers-dev/github-workflows/.github/workflows/quarantine-check.yml@44af6285162c11ae9e9ed0cba70ad1507886b347 # v0.51.2
 
   # The installer must build and test natively on every platform the Toolbox ships (ADR-0006 of the Toolbox).
   platforms:
