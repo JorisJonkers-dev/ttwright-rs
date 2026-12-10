@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/JorisJonkers-dev/ttwright-rs/compare/v0.6.0...v0.6.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** update serde_json to 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659 ([#93](https://github.com/JorisJonkers-dev/ttwright-rs/issues/93)) ([75dc706](https://github.com/JorisJonkers-dev/ttwright-rs/commit/75dc7069c856586851f412b16917e2468f7f78cb))
+
 ## [0.6.0](https://github.com/JorisJonkers-dev/ttwright-rs/compare/v0.5.0...v0.6.0) (2026-11-25)
 
 
