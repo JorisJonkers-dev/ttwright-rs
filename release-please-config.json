@@ -11,9 +11,8 @@
       "prerelease": false,
       "extra-files": [
         {
-          "type": "toml",
-          "path": "Cargo.toml",
-          "jsonpath": "$.workspace.package.version"
+          "type": "generic",
+          "path": "Cargo.toml"
         },
         {
           "type": "generic",

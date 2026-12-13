@@ -42,10 +42,6 @@ exceptions = [
     { allow = ["LGPL-3.0"], crate = "mp3lame-sys" },
 ]
 
-# The crates of this repository are publish = false; their licence is the repository's (LICENSE).
-[licenses.private]
-ignore = true
-
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
