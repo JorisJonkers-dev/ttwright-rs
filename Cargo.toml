@@ -11,20 +11,24 @@ members = [
 exclude = ["fuzz", "tools"]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.6.0" # x-release-please-version
 edition = "2024"
 rust-version = "1.100"
 license = "GPL-3.0-only"
 authors = ["Sulfur Nitride", "Joris Jonkers"]
 repository = "https://github.com/JorisJonkers-dev/ttwright-rs"
-publish = false
+keywords = ["ttw", "mpi", "fallout", "modding", "installer"]
+categories = ["game-development", "command-line-utilities"]
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 
 [workspace.dependencies]
-ttwright-core = { path = "crates/ttwright-core" }
-ttwright-contract = { path = "crates/ttwright-contract" }
+# A dependency between published crates carries `version` next to `path`: cargo publish needs it, and it is the
+# workspace version. release-please rewrites every annotated line with the release version. The test kit is not
+# published, so its dependents (dev-dependencies only) name it by path alone.
+ttwright-core = { path = "crates/ttwright-core", version = "0.6.0" } # x-release-please-version
+ttwright-contract = { path = "crates/ttwright-contract", version = "0.6.0" } # x-release-please-version
 ttwright-testkit = { path = "crates/ttwright-testkit" }
 
 anyhow = "1.0.104"

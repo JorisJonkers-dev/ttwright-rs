@@ -44,6 +44,18 @@ was rewritten from, [SulfurNitride/TTW_Linux_Installer](https://github.com/Sulfu
 **[Download raul](https://github.com/JorisJonkers-dev/rauls-trusty-toolbox/releases/latest)**: ttwright is built in.
 It also works on its own from the command line ([docs/USAGE.md](docs/USAGE.md)).
 
+## Use as a crate
+
+The library crates are on crates.io, released together with one version number:
+
+```sh
+cargo add ttwright-core        # the installer library (ttwright_core::api::install)
+cargo install ttwright-cli     # the `ttwright` program
+```
+
+`ttwright-contract` holds the result and event documents, the error codes and their JSON Schemas. Use one version of
+all of them. The decision and what each package holds: [docs/adr/0001-publish-on-crates-io.md](docs/adr/0001-publish-on-crates-io.md).
+
 ## Learn more
 
 - [Using ttwright](docs/USAGE.md): raul's TTW page, supported versions, getting the package, the commands, downloads.
