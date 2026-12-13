@@ -528,6 +528,11 @@ jobs:
           TODO: ${{ steps.plan.outputs.todo }}
           TRUSTED_TOKEN: ${{ steps.auth.outputs.token }}
           SECRET_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          # .cargo/config.toml ignores crate versions younger than 7 days. A crate published here depends on a
+          # sibling published a moment ago, which that rule would hide for a week. The rule is off for this step
+          # only: with --locked every third-party version still comes from Cargo.lock, so the siblings are the
+          # only versions resolved fresh.
+          CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE: "0"
         run: |
           set -euo pipefail
           ua="ttwright-rs-release (+https://github.com/${GITHUB_REPOSITORY})"
