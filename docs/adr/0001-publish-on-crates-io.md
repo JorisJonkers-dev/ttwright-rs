@@ -33,7 +33,7 @@ lock entries as before. A caller should use one version of every `ttwright-*` cr
 
 `src/`, `Cargo.toml`, a short `README.md` and a copy of `LICENSE`. Tests, examples, the Contract schemas (`contracts/`,
 released as assets) and docs stay in the repository: the tests need `ttwright-testkit`, which is not published.
-3 to 53 files, 113 to 513 KiB per package (34 to 124 KiB compressed). No game data: the packages hold sources only.
+8 to 53 files, 82 to 513 KiB per package (25 to 124 KiB compressed). No game data: the packages hold sources only.
 `scripts/check-publish.sh` fails when a licence copy differs from the root `LICENSE` or when `PACKAGES` in
 `release.yml` differs from the set of packages that are not `publish = false`.
 
