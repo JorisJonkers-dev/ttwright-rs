@@ -1,5 +1,6 @@
 # release-please keeps a release pull request open; merging it tags vX.Y.Z, writes CHANGELOG.md and bumps the
-# version in Cargo.toml and package.nix (release-please-config.json). Nothing is published to a registry. Each
+# version in Cargo.toml and package.nix (release-please-config.json). The `crates-io` job publishes the library
+# crates and the command line to crates.io (what it needs from the owner is written above that job). Each
 # release gets the ttwright binaries for Linux x86_64, Windows x86_64 and macOS (universal), the Contract schemas
 # and SHA256SUMS as assets, with a build provenance attestation over all of them (scripts/release-assets.sh). Then
 # the Toolbox is told, so its Component bump workflow opens the pull request that pins the new tag.
@@ -423,3 +424,147 @@ jobs:
           SHA="$(cat "$OUT/sha256")"
           echo "Would push: ghcr.io/jorisjonkers-dev/ttwright-rs:${VERSION}-x86_64-unknown-linux-gnu"
           echo "Archive SHA-256: $SHA"
+
+  # The library crates on crates.io, after the tag. Independent of the assets, the ghcr.io packages and the Toolbox notice above (it needs
+  # only `release-please`), so neither can hold up or break the other; a failure here turns this job red and nothing
+  # else. Runs after a release is created from main, and on a dispatch with `tag` and `publish` (which is also how the
+  # first publish is done once the token below is set, without a new release). Safe to run again: a version that is
+  # already on crates.io is skipped, so a run that stopped half way continues where it stopped.
+  #
+  # Published packages: PACKAGES, in dependency order (a crate comes after every crate of this workspace it depends
+  # on). `cargo publish --workspace --dry-run` in the pipeline (scripts/check-publish.sh) fails if this list and the packages
+  # that are not `publish = false` ever differ. A crate that depends on a sibling needs that sibling's version in the
+  # index first, so a `cargo publish` that cannot find it yet is tried again, up to 10 times, 30 seconds apart.
+  #
+  # What the owner sets up once (the crates are ttwright-contract, ttwright-core and ttwright-cli):
+  #  1. A crates.io account that will own the crates, and an API token for it (crates.io > Account Settings > API Tokens)
+  #     with the scopes `publish-new` (the first version of a new crate) and `publish-update`, limited to the crate
+  #     names `ttwright-*`. Store it as the repository (or organisation) secret CARGO_REGISTRY_TOKEN.
+  #  2. After the first version of a crate is on crates.io: its Settings > Trusted Publishing > Add > GitHub, with
+  #     repository owner JorisJonkers-dev, repository name ttwright-rs, workflow filename release.yml, and no
+  #     environment (this job uses none), for each of the three crates. From then on the job exchanges its OIDC token
+  #     (30 minutes) and the secret is no longer used for them; it can be deleted when all three are set up.
+  # Which one is used: for a crate that already exists on crates.io the job asks for a Trusted Publishing token and, if
+  # none is configured for it, falls back to CARGO_REGISTRY_TOKEN; for a crate that does not exist yet only the secret
+  # works. With neither the job fails and says so. A version published on crates.io can be yanked but never deleted.
+  crates-io:
+    needs: release-please
+    if: ${{ !cancelled() && ((github.event_name == 'push' && needs.release-please.outputs.release_created == 'true') || (github.event_name == 'workflow_dispatch' && inputs.tag != '' && inputs.publish)) }}
+    name: Publish to crates.io
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # the OIDC token for Trusted Publishing
+    env:
+      PACKAGES: ttwright-contract ttwright-core ttwright-cli
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+      - name: Plan
+        id: plan
+        run: |
+          set -euo pipefail
+          rustup toolchain install
+          ua="ttwright-rs-release (+https://github.com/${GITHUB_REPOSITORY})"
+          todo=""
+          any_existing=false
+          for pkg in $PACKAGES; do
+            version="$(cargo metadata --no-deps --format-version 1 | jq -r --arg p "$pkg" '.packages[] | select(.name == $p) | .version')"
+            test -n "$version"
+            # 200: it exists; 404: it does not. Anything else is an error, not a reason to skip or to publish.
+            crate_code="$(curl -sS -o /dev/null -w '%{http_code}' -A "$ua" "https://crates.io/api/v1/crates/${pkg}")"
+            case "$crate_code" in
+              200) any_existing=true ;;
+              404) ;;
+              *) echo "::error::crates.io answered $crate_code for the crate $pkg"; exit 1 ;;
+            esac
+            version_code="$(curl -sS -o /dev/null -w '%{http_code}' -A "$ua" "https://crates.io/api/v1/crates/${pkg}/${version}")"
+            case "$version_code" in
+              200) echo "$pkg $version is already on crates.io: skipped" ;;
+              404) todo="$todo $pkg"; echo "$pkg $version is to be published (crate exists: $([ "$crate_code" = 200 ] && echo yes || echo no))" ;;
+              *) echo "::error::crates.io answered $version_code for $pkg $version"; exit 1 ;;
+            esac
+          done
+          echo "todo=${todo# }" >>"$GITHUB_OUTPUT"
+          echo "any_existing=$any_existing" >>"$GITHUB_OUTPUT"
+      # Trusted Publishing: the job's OIDC token (audience crates.io) is exchanged for a crates.io token that lasts 30
+      # minutes. This is what rust-lang/crates-io-auth-action does (the same two calls, and the revoke below, which is
+      # its post step); it is written out here because this repository allows only listed actions and that one is not
+      # on the list. To use the action instead, allow `rust-lang/crates-io-auth-action@*` in the repository's Actions
+      # settings and replace this step and the revoke step by
+      # `uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6` (output `token`).
+      # It needs a crate to exist and a configuration for this repository and workflow. Without one this step
+      # fails; that is allowed here, the publish step then needs the secret. The token covers the crates that have a
+      # configuration; for the others the publish step uses the secret.
+      - name: Trusted Publishing token
+        id: auth
+        if: ${{ steps.plan.outputs.todo != '' && steps.plan.outputs.any_existing == 'true' }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          ua="ttwright-rs-release (+https://github.com/${GITHUB_REPOSITORY})"
+          test -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" || { echo "the job has no id-token: write permission"; exit 1; }
+          jwt="$(curl -fsS -A "$ua" -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=crates.io" | jq -r .value)"
+          test -n "$jwt" -a "$jwt" != null
+          echo "::add-mask::$jwt"
+          response="$(curl -sS -A "$ua" -H 'Content-Type: application/json' -d "$(jq -n --arg jwt "$jwt" '{jwt: $jwt}')" -w '\n%{http_code}' https://crates.io/api/v1/trusted_publishing/tokens)"
+          code="${response##*$'\n'}"
+          body="${response%$'\n'*}"
+          if [ "$code" != 200 ]; then
+            echo "crates.io did not give a token (HTTP $code): $body"
+            echo "No Trusted Publishing configuration for this repository and workflow yet?"
+            exit 1
+          fi
+          token="$(jq -r .token <<<"$body")"
+          test -n "$token" -a "$token" != null
+          echo "::add-mask::$token"
+          echo "token=$token" >>"$GITHUB_OUTPUT"
+      - name: Publish
+        if: ${{ steps.plan.outputs.todo != '' }}
+        env:
+          TODO: ${{ steps.plan.outputs.todo }}
+          TRUSTED_TOKEN: ${{ steps.auth.outputs.token }}
+          SECRET_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          ua="ttwright-rs-release (+https://github.com/${GITHUB_REPOSITORY})"
+          log="$RUNNER_TEMP/publish.log"
+          for pkg in $TODO; do
+            exists="$(curl -sS -o /dev/null -w '%{http_code}' -A "$ua" "https://crates.io/api/v1/crates/${pkg}")"
+            if [ "$exists" = 200 ] && [ -n "$TRUSTED_TOKEN" ]; then
+              echo "$pkg: publishing with a Trusted Publishing token"
+              token="$TRUSTED_TOKEN"
+            elif [ -n "$SECRET_TOKEN" ]; then
+              echo "$pkg: publishing with the secret CARGO_REGISTRY_TOKEN"
+              token="$SECRET_TOKEN"
+            else
+              echo "::error::Cannot publish $pkg to crates.io: no credentials. Add the repository secret CARGO_REGISTRY_TOKEN (needed for the first publish of a crate), or, once the crate exists, a Trusted Publishing configuration on crates.io for JorisJonkers-dev/ttwright-rs, workflow release.yml. See the comment above this job in .github/workflows/release.yml. Then run the workflow again with tag and publish set."
+              exit 1
+            fi
+            # A crate that depends on one published a moment ago fails with "no matching package" or "failed to select
+            # a version" until the index has the sibling. That, and only that, is tried again.
+            attempt=1
+            until CARGO_REGISTRY_TOKEN="$token" cargo publish --locked --package "$pkg" 2>&1 | tee "$log"; do
+              if ! grep -qE 'no matching package named|failed to select a version|failed to get .* as a dependency' "$log"; then
+                echo "::error::cargo publish of $pkg failed"
+                exit 1
+              fi
+              if [ "$attempt" -ge 10 ]; then
+                echo "::error::$pkg: a sibling crate is still not in the crates.io index after $attempt attempts"
+                exit 1
+              fi
+              attempt=$((attempt + 1))
+              echo "$pkg: the index does not have a sibling crate yet; attempt $attempt of 10 in 30 seconds"
+              sleep 30
+            done
+          done
+      - name: Revoke the Trusted Publishing token
+        if: ${{ always() && steps.auth.outputs.token != '' }}
+        env:
+          TRUSTED_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          curl -fsS -X DELETE -A "ttwright-rs-release (+https://github.com/${GITHUB_REPOSITORY})" -H "Authorization: Bearer ${TRUSTED_TOKEN}" https://crates.io/api/v1/trusted_publishing/tokens
+          echo "revoked"

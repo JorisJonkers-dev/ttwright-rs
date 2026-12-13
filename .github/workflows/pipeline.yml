@@ -369,6 +369,11 @@ jobs:
           mise exec -- cargo deny --locked check
           mise exec -- cargo deny --locked --manifest-path fuzz/Cargo.toml check
 
+      # What the release workflow publishes to crates.io, up to the upload (scripts/check-publish.sh).
+      - name: Publish dry run
+        if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+        run: scripts/check-publish.sh
+
       - name: Advisories (cargo audit)
         if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
         run: mise exec -- cargo audit

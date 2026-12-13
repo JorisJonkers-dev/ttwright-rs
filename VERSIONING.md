@@ -5,7 +5,9 @@ Nothing resolves or releases from a moving branch: `main` is an integration bran
 1. Changes land through squash-merged pull requests with Conventional Commit titles (`feat:`,
    `fix:`, `chore:`, `feat!:` or `BREAKING CHANGE:` for majors).
 2. `release.yml` (release-please) maintains a release pull request. Merging it tags `vX.Y.Z`,
-   writes `CHANGELOG.md` and bumps `.release-please-manifest.json`.
+   writes `CHANGELOG.md` and bumps `.release-please-manifest.json`. The `crates-io` job of `release.yml` then
+   publishes `ttwright-contract`, `ttwright-core` and `ttwright-cli` to crates.io with the release's version
+   ([docs/adr/0001-publish-on-crates-io.md](docs/adr/0001-publish-on-crates-io.md)).
 3. The published release carries the `ttwright` binaries for Linux x86_64, Windows x86_64 and macOS
    (universal), the Contract schemas (`ttwright-result.v1.json`, `ttwright-events.v1.json`,
    `ttwright-contracts.v1.json`) and `SHA256SUMS`, with a build provenance attestation over all of
