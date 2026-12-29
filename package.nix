@@ -6,7 +6,7 @@
 }:
 rustPlatform.buildRustPackage {
   pname = "ttwright";
-  version = "0.7.0"; # x-release-please-version
+  version = "0.7.1"; # x-release-please-version
 
   src = lib.fileset.toSource {
     root = ./.;

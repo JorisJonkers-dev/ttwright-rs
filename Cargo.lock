@@ -1735,7 +1735,7 @@ dependencies = [
 
 [[package]]
 name = "ttwright-cli"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1749,7 +1749,7 @@ dependencies = [
 
 [[package]]
 name = "ttwright-contract"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "schemars",
  "serde",
@@ -1758,7 +1758,7 @@ dependencies = [
 
 [[package]]
 name = "ttwright-core"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "ba2",
@@ -1794,7 +1794,7 @@ dependencies = [
 
 [[package]]
 name = "ttwright-testkit"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "ba2",
  "oxidelta",
@@ -2112,7 +2112,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde_json",
 ]

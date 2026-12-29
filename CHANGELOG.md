@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.1](https://github.com/JorisJonkers-dev/ttwright-rs/compare/v0.7.0...v0.7.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update rust crate rusqlite to 0.44.0 ([#109](https://github.com/JorisJonkers-dev/ttwright-rs/issues/109)) ([70d6e25](https://github.com/JorisJonkers-dev/ttwright-rs/commit/70d6e25084f37b9358b8a3f83953e68469d0f491))
+* **release:** publish sibling crates despite the 7 day minimum age ([#101](https://github.com/JorisJonkers-dev/ttwright-rs/issues/101)) ([12a09e6](https://github.com/JorisJonkers-dev/ttwright-rs/commit/12a09e691e88fa34cb64bf2ba0427a2e7c30bcd9))
+
 ## [0.7.0](https://github.com/JorisJonkers-dev/ttwright-rs/compare/v0.6.0...v0.7.0) (2026-12-13)
 
 
